@@ -29,6 +29,10 @@ RUN ansible.sh pvlogging
 COPY ibek-support/autosave/ autosave
 RUN ansible.sh autosave
 
+# Install sequencer module
+COPY ibek-support/sequencer/ sequencer
+RUN ansible.sh sequencer
+
 # get the ioc source and build it
 COPY ioc ${SOURCE_FOLDER}/ioc
 RUN ansible.sh ioc

@@ -12,6 +12,10 @@ ioc_DBD += $(shell cat /epics/support/configure/dbd_list)
 
 ioc_SRCS += ioc_registerRecordDeviceDriver.cpp
 
+# Add sequencer programs registrations and source
+ioc_DBD  += sequencer_programs.dbd
+ioc_SRCS += $(shell cat /epics/ioc/seq_list)
+
 # add in the libs collected by ibek during container build (in reverse order)
 ioc_LIBS += $(shell tac /epics/support/configure/lib_list)
 
