@@ -1,22 +1,23 @@
 # Generic IOC ioc-sequencer
 
 ## Description
-Builds sequencer programs on-the-fly
+IOC with sequencer support and functionality to build sequencer programs on-the-fly
 
 ## Building sequencer programs at startup
 
-Run `build-sequencer-programs.sh` in the developer image with the IOC config
-mounted at `${IOC}/config` and `SEQUENCER_OUTPUT_DIR` set to a writable
-directory. It builds an IOC containing `.st` programs directly in the config
-directory and writes the executable as `ioc` in the output directory. Use
-matching developer and runtime images.
+Run `build-sequencer-programs.sh` in the developer image (the runtime image lacks 
+some of the required libraries) with the IOC config mounted at `${IOC}/config` and 
+`SEQUENCER_OUTPUT_DIR` set to a writable directory. The script finds `.st` programs 
+in the config folder and rebuilds an IOC that includes the compiled sequencer 
+programs, placing it in the output directory. Run this ioc executable with a st.cmd 
+file that loads the sequencer programs.
 
-In Kubernetes, mount a shared `emptyDir` at that path in an init container and
-the runtime container, and set `SEQUENCER_OUTPUT_DIR` in both. The runtime
+In Kubernetes, the build can be done with the developer image in an init container 
+and running the IOC with sequencer programs can be done with the - much smaller - 
+runtime image. To do this, mount a shared `emptyDir` at the output path in an init container 
+and the runtime container, and set `SEQUENCER_OUTPUT_DIR` in both. The runtime
 startup script uses the built executable if present, or the image's original
-IOC if the variable is unset or no output exists. An existing output that is
-not executable causes startup to fail. The config must also be mounted in the
-init container. Init build failures prevent the runtime container from starting.
+IOC if the variable is unset or no output exists. 
 
 With matching local developer and runtime images, run the integration checks
 with `bash tests/test-sequencer-build.sh [developer-image] [runtime-image]`.
@@ -39,12 +40,12 @@ copier update --trust .
 
 This repository includes a developer container configuration for Visual Studio Code. This allows you to run the Generic IOC locally and debug it. See https://epics-containers.github.io/main/tutorials/dev_container.html.
 
-The developer container runs the `ioc-sequencer-developer:latest` image that CI publishes with each full release, named in both `.devcontainer/devcontainer.json` (what the container runs) and `.devcontainer/initializeCommand` (what is pulled or built): change one and the other must follow. Each time the container starts:
+The developer container runs the `ioc-sequencer-developer:latest` image that CI publishes on each push, named in both `.devcontainer/devcontainer.json` (what the container runs) and `.devcontainer/initializeCommand` (what is pulled or built): change one and the other must follow. Each time the container starts:
 
 - `.devcontainer/initializeCommand` pulls that image on the host. If the pull fails it uses the local image of that name, and if there is none it builds one with `./build`.
 - `ibek dev sync` runs in the container. It compares the project folder with the source the image was built from, brings the support module definitions in line and reports anything that needs a rebuild.
 
-A pre-release tag does not move `latest`. A repository that has made no full release from this template has no such image, so its first start builds one locally. Changes merged to main after the last release are not in the image: `ibek dev sync` reports the difference.
+Both developer and runtime images receive `latest`, the ref name and the short commit SHA on every push. Ref names are sanitized to make valid image tags (for example, `/` becomes `-`). Any branch or pre-release push can therefore move `latest`; use a ref or SHA tag when a specific version is needed. A repository that has not yet published an image builds one locally on first start.
 
 An existing container keeps the image it was created from: use "Dev Containers: Rebuild Container" to move it to the image that was pulled. While the container was created from a different image than the one on the machine, usually an older one, the `ibek dev` commands print a WARNING that says so.
 
