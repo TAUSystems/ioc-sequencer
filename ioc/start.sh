@@ -120,6 +120,14 @@ fi
 if [[ "${TEST_MODE}" == "true" ]]; then
     echo "Test mode: all runtime assets generated successfully, skipping IOC binary launch"
 else
-    # "${IOC}/bin/${EPICS_HOST_ARCH}/ioc" "${RUNTIME_DIR}/st.cmd"
-    "/data/sequencer_programs/ioc" "${RUNTIME_DIR}/st.cmd"
+    sequencer_ioc="${SEQUENCER_OUTPUT_DIR:-}/ioc"
+    if [[ -n "${SEQUENCER_OUTPUT_DIR:-}" && ( -e "${sequencer_ioc}" || -L "${sequencer_ioc}" ) ]]; then
+        if [[ ! -f "${sequencer_ioc}" || ! -x "${sequencer_ioc}" ]]; then
+            echo "Sequencer IOC is not an executable file: ${sequencer_ioc}" >&2
+            exit 1
+        fi
+        "${sequencer_ioc}" "${RUNTIME_DIR}/st.cmd"
+    else
+        "${IOC}/bin/${EPICS_HOST_ARCH}/ioc" "${RUNTIME_DIR}/st.cmd"
+    fi
 fi
